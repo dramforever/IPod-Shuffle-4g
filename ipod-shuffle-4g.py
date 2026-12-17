@@ -348,9 +348,10 @@ class TrackHeader(Record):
 
         # Construct the underlying tracks
         track_chunk = bytes()
-        for i in self.tracks:
+        width=len(str(len(self.tracks)))
+        for track_ix, i in enumerate(self.tracks):
             track = Track(self)
-            verboseprint("[*] Adding track", i)
+            verboseprint(f"[*] ({track_ix+1:{width}}/{len(self.tracks)}) Adding track", i)
             track.populate(i)
             output += struct.pack("I", self.base_offset + self["total_length"] + len(track_chunk))
             track_chunk += track.construct()
@@ -453,9 +454,10 @@ class PlaylistHeader(Record):
 
         # Build all the remaining playlists
         playlistcount = 1
-        for i in self.lists:
+        width = len(str(len(self.lists)))
+        for ix, i in enumerate(self.lists):
             playlist = Playlist(self)
-            verboseprint("[+] Adding playlist", (i[0] if type(i) == type(()) else i))
+            verboseprint(f"[+] ({ix:{width}}/{len(self.lists)}) Adding playlist", (i[0] if type(i) == type(()) else i))
             playlist.populate(i)
             construction = playlist.construct(tracks)
             if playlist["number_of_songs"] > 0:
