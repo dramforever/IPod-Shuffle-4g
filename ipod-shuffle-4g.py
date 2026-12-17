@@ -132,9 +132,9 @@ class Text2Speech(object):
             voiceoverAvailable = True
 
         # Check for Russian RHVoice voiceover
-        if not exec_exists_in_path("RHVoice"):
+        if not exec_exists_in_path("RHVoice-test"):
             Text2Speech.valid_tts['RHVoice'] = False
-            print("Warning: RHVoice not found, Russian voicever won't be generated.")
+            print("Warning: RHVoice not found, voicever won't be generated using it.")
         else:
             voiceoverAvailable = True
 
@@ -154,19 +154,18 @@ class Text2Speech(object):
         if not isinstance(text, str):
             text = str(text, 'utf-8')
         lang = Text2Speech.guess_lang(text)
-        if lang == "ru-RU":
-            return Text2Speech.rhvoice(out_wav_path, text)
+        if Text2Speech.rhvoice(out_wav_path, text):
+            return True
+        if Text2Speech.pico2wave(out_wav_path, text):
+            return True
+        elif Text2Speech.flite(out_wav_path, text):
+            return True
+        elif Text2Speech.espeak(out_wav_path, text):
+            return True
+        elif Text2Speech.say(out_wav_path, text):
+            return True
         else:
-            if Text2Speech.pico2wave(out_wav_path, text):
-                return True
-            elif Text2Speech.flite(out_wav_path, text):
-                return True
-            elif Text2Speech.espeak(out_wav_path, text):
-                return True
-            elif Text2Speech.say(out_wav_path, text):
-                return True
-            else:
-                return False
+            return False
 
     # guess-language seems like an overkill for now
     @staticmethod
@@ -212,10 +211,9 @@ class Text2Speech(object):
         tmp_file = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
         tmp_file.close()
 
-        proc = subprocess.Popen(["RHVoice", "--voice=Elena", "--variant=Russian", "--volume=100", "-o", tmp_file.name], stdin=subprocess.PIPE)
-        proc.communicate(input=unicodetext.encode('utf-8'))
+        proc = subprocess.run(["RHVoice-test", "-v", "180", "-p", "Slt", "-t", "110", "-o", out_wav_path], input=unicodetext.encode())
         # make a little bit louder to be comparable with pico2wave
-        subprocess.call(["sox", tmp_file.name, out_wav_path, "norm"])
+        #subprocess.call(["sox", tmp_file.name, out_wav_path, "norm"])
 
         os.remove(tmp_file.name)
         return True
