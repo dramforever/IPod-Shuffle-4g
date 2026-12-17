@@ -97,7 +97,7 @@ def group_tracks_by_id3_template(tracks, template):
     return sorted(grouped_tracks_dict.items())
 
 class Text2Speech(object):
-    valid_tts = {'pico2wave': True, 'RHVoice': True, 'espeak': True, 'say': True}
+    valid_tts = {'pico2wave': True, 'RHVoice': True, 'espeak': True, 'flite': True, 'say': True}
 
     @staticmethod
     def check_support():
@@ -121,6 +121,13 @@ class Text2Speech(object):
         if not exec_exists_in_path("espeak"):
             Text2Speech.valid_tts['espeak'] = False
             print("Warning: espeak not found, voicever won't be generated using it.")
+        else:
+            voiceoverAvailable = True
+
+        # Check for flite voiceover
+        if not exec_exists_in_path("flite"):
+            Text2Speech.valid_tts['flite'] = False
+            print("Warning: flite not found, voicever won't be generated using it.")
         else:
             voiceoverAvailable = True
 
@@ -151,6 +158,8 @@ class Text2Speech(object):
             return Text2Speech.rhvoice(out_wav_path, text)
         else:
             if Text2Speech.pico2wave(out_wav_path, text):
+                return True
+            elif Text2Speech.flite(out_wav_path, text):
                 return True
             elif Text2Speech.espeak(out_wav_path, text):
                 return True
@@ -186,6 +195,13 @@ class Text2Speech(object):
         if not Text2Speech.valid_tts['espeak']:
             return False
         subprocess.call(["espeak", "-v", "english_rp", "-s", "150", "-w", out_wav_path, '--', unicodetext])
+        return True
+
+    @staticmethod
+    def flite(out_wav_path, unicodetext):
+        if not Text2Speech.valid_tts['flite']:
+            return False
+        subprocess.call(["flite", "-voice", "slt", "--setf", "duration_stretch=1.2", "--setf", "int_f0_target_mean=220", " " + unicodetext, out_wav_path])
         return True
 
     @staticmethod
@@ -480,7 +496,7 @@ class Playlist(Record):
     def set_master(self, tracks):
         # By default use "All Songs" builtin voiceover (dbid all zero)
         # Else generate alternative "All Songs" to fit the speaker voice of other playlists
-        if self.playlist_voiceover and (Text2Speech.valid_tts['pico2wave'] or Text2Speech.valid_tts['espeak'] or Text2Speech.valid_tts['say']):
+        if self.playlist_voiceover and (Text2Speech.valid_tts['pico2wave'] or Text2Speech.valid_tts['espeak'] or Text2Speech.valid_tts['flite'] or Text2Speech.valid_tts['say']):
             self["dbid"] = hashlib.md5(b"masterlist").digest()[:8]
             self.text_to_speech("All songs", self["dbid"], True)
         self["listtype"] = 1
